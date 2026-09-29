@@ -199,6 +199,7 @@ public class OllamaService {
     }
 
     public Map<String, String> generateProblem(String grade, String unit, String difficulty, String type) {
+        int seed = java.util.concurrent.ThreadLocalRandom.current().nextInt(1000, 9999);
         String prompt = """
                 너는 수학 문제를 출제하는 전문가야.
                 아래 조건에 맞는 수학 문제를 1개 만들어줘.
@@ -208,21 +209,30 @@ public class OllamaService {
                 - 단원: %s
                 - 난이도: %s
                 - 유형: %s
+                - 다양성 참고값: %d (문제 상황·숫자 조합을 이전과 다르게 만들기 위한 참고용일 뿐,
+                  이 숫자 자체를 문제에 쓰지는 마)
 
                 아래 JSON 형식으로만 답해줘. 다른 말은 하지마.
                 {
                   "title": "문제 제목 (한 줄 요약)",
                   "content": "문제 본문 (수식은 $...$ 또는 $$...$$ 형식)",
                   "answer": "정답",
-                  "explanation": "풀이 과정 (단계별로, 수식 포함)"
+                  "explanation": "풀이 과정 (하나의 문자열, 단계 구분은 줄바꿈 \\n 사용)"
                 }
 
                 주의사항:
                 - 수식은 반드시 LaTeX 형식으로 작성 ($x^2 + 2x + 1 = 0$)
+                - 반드시 위에서 지정한 단원(%s) 범위 안의 개념만 사용해
+                - 계수와 상수는 계산이 쉬운 -20~20 범위의 정수로 구성해서 산술 오류 가능성을 낮춰
                 - 문제는 명확하고 풀이 가능해야 함
                 - %s 수준에 맞는 난이도로 출제
-                - 정답과 풀이가 수학적으로 정확해야 함
-                """.formatted(grade, unit, difficulty, type, grade);
+                - 정답과 풀이가 수학적으로 정확해야 함 (계산 단계를 하나씩 직접 검산하면서 작성하고,
+                  answer 필드는 explanation에서 구한 최종 값과 정확히 일치해야 함)
+                - explanation은 절대 비워두지 말고, 배열이 아닌 하나의 문자열로
+                  최소 2단계 이상 풀이 과정을 작성해야 함
+                - x^2-5x+6=0처럼 교과서에서 가장 흔하게 쓰이는 전형적인 예시는 피하고,
+                  매번 다른 숫자·상황으로 새로운 문제를 만들어줘
+                """.formatted(grade, unit, difficulty, type, seed, unit, grade);
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", model);
@@ -230,6 +240,7 @@ public class OllamaService {
         requestBody.put("stream", false);
         requestBody.put("format", "json");
         requestBody.put("think", false);
+        requestBody.put("options", Map.of("temperature", 0.9));
 
         try {
             String rawResponse = restClient.post()
@@ -246,12 +257,26 @@ public class OllamaService {
             result.put("title", problemJson.path("title").asText(null));
             result.put("content", problemJson.path("content").asText(null));
             result.put("answer", problemJson.path("answer").asText(null));
-            result.put("explanation", problemJson.path("explanation").asText(null));
+            result.put("explanation", textOrJoinedArray(problemJson.path("explanation")));
             return result;
         } catch (Exception e) {
             log.warn("Ollama 문제 생성 실패: {}", e.getMessage());
             return null;
         }
+    }
+
+    private String textOrJoinedArray(JsonNode node) {
+        if (node.isArray()) {
+            StringBuilder sb = new StringBuilder();
+            for (JsonNode item : node) {
+                if (!sb.isEmpty()) {
+                    sb.append("\n");
+                }
+                sb.append(item.asText(""));
+            }
+            return sb.toString();
+        }
+        return node.asText(null);
     }
 
     public String extractTextFromImage(MultipartFile imageFile) {
