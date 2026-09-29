@@ -8,13 +8,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -23,12 +26,15 @@ public class OllamaService {
 
     private final RestClient restClient;
     private final String model;
+    private final String visionModel;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public OllamaService(@Value("${ollama.base-url}") String baseUrl,
-                          @Value("${ollama.model}") String model) {
+                          @Value("${ollama.model}") String model,
+                          @Value("${ollama.vision-model}") String visionModel) {
         this.restClient = RestClient.create(baseUrl);
         this.model = model;
+        this.visionModel = visionModel;
     }
 
     public Map<String, String> suggestTags(String problemContent) {
@@ -189,6 +195,40 @@ public class OllamaService {
             writer.flush();
         } catch (IOException e) {
             log.warn("SSE 전송 실패: {}", e.getMessage());
+        }
+    }
+
+    public String extractTextFromImage(MultipartFile imageFile) {
+        String prompt = """
+                이 이미지에 있는 텍스트를 그대로 추출해줘.
+                수식은 LaTeX 형식으로 변환해줘.
+                예: x제곱 + 2x + 1 = 0 → $x^2 + 2x + 1 = 0$
+                한글 텍스트는 그대로 출력해줘.
+                텍스트만 출력하고 다른 설명은 하지마.
+                """;
+
+        try {
+            String base64Image = Base64.getEncoder().encodeToString(imageFile.getBytes());
+
+            Map<String, Object> requestBody = new LinkedHashMap<>();
+            requestBody.put("model", visionModel);
+            requestBody.put("prompt", prompt);
+            requestBody.put("images", List.of(base64Image));
+            requestBody.put("stream", false);
+            requestBody.put("think", false);
+
+            String rawResponse = restClient.post()
+                    .uri("/api/generate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(String.class);
+
+            String text = objectMapper.readTree(rawResponse).path("response").asText();
+            return text.isBlank() ? null : text.trim();
+        } catch (Exception e) {
+            log.warn("Ollama OCR 실패: {}", e.getMessage());
+            return null;
         }
     }
 }

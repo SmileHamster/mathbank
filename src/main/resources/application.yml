@@ -33,6 +33,7 @@ app:
 ollama:
   base-url: ${OLLAMA_URL:http://localhost:11434}
   model: ${OLLAMA_MODEL:qwen3:8b}
+  vision-model: ${OLLAMA_VISION_MODEL:qwen2.5vl:7b}
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml

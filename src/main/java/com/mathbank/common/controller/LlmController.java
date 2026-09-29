@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -46,5 +47,14 @@ public class LlmController {
         }
         ollamaService.streamAnswer(problem.getContent(), problem.getAnswer(),
                 problem.getExplanation(), question, response);
+    }
+
+    @PostMapping(value = "/ocr", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<String> ocr(@RequestParam("image") MultipartFile image) {
+        String text = ollamaService.extractTextFromImage(image);
+        if (text == null) {
+            return ApiResponse.error("OCR 처리 실패");
+        }
+        return ApiResponse.success(text);
     }
 }

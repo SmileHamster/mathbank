@@ -38,6 +38,22 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">
                     문제 내용 <span class="text-red-500">*</span>
                 </label>
+                <div class="mb-2 flex items-center gap-3">
+                    <button type="button" id="ocrBtn"
+                            class="px-3 py-1.5 bg-amber-50 text-amber-700 text-xs font-medium rounded border border-amber-200 hover:bg-amber-100 transition-colors">
+                        🖼 이미지로 수식 인식 (OCR)
+                    </button>
+                    <button type="button" id="suggestTagsBtn"
+                            class="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium rounded border border-indigo-200 hover:bg-indigo-100 transition-colors">
+                        🤖 태그 자동 추천 (AI)
+                    </button>
+                    <input type="file" id="ocrFileInput" accept="image/*" class="hidden"/>
+                </div>
+                <div class="mb-2 flex items-center gap-3">
+                    <span id="ocrLoading" class="hidden text-xs text-gray-400">이미지 분석 중...</span>
+                    <span id="suggestLoading" class="hidden text-xs text-gray-400">AI가 태그를 분석 중입니다...</span>
+                    <span id="suggestDone" class="hidden text-xs text-green-600">AI 추천 완료</span>
+                </div>
                 <textarea id="contentTextarea" th:field="*{content}" rows="6"
                           th:class="${#fields.hasErrors('content')}
                               ? 'w-full px-3 py-2 border border-red-400 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-red-400 font-mono'
@@ -49,14 +65,6 @@
                     <label class="block text-xs font-medium text-gray-500 mb-1">미리보기</label>
                     <div id="contentPreview"
                          class="min-h-12 p-3 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-700 whitespace-pre-wrap"></div>
-                </div>
-                <div class="mt-3 flex items-center gap-3">
-                    <button type="button" id="suggestTagsBtn"
-                            class="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium rounded border border-indigo-200 hover:bg-indigo-100 transition-colors">
-                        🤖 태그 자동 추천 (AI)
-                    </button>
-                    <span id="suggestLoading" class="hidden text-xs text-gray-400">AI가 태그를 분석 중입니다...</span>
-                    <span id="suggestDone" class="hidden text-xs text-green-600">AI 추천 완료</span>
                 </div>
             </div>
 
@@ -189,6 +197,54 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    // 이미지로 수식 인식 (OCR)
+    const ocrBtn = document.getElementById('ocrBtn');
+    const ocrFileInput = document.getElementById('ocrFileInput');
+    if (ocrBtn && ocrFileInput) {
+        const ocrLoading = document.getElementById('ocrLoading');
+
+        ocrBtn.addEventListener('click', function () {
+            ocrFileInput.value = '';
+            ocrFileInput.click();
+        });
+
+        ocrFileInput.addEventListener('change', function () {
+            const file = ocrFileInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            ocrBtn.disabled = true;
+            ocrLoading.classList.remove('hidden');
+
+            fetch('/llm/ocr', {
+                method: 'POST',
+                body: formData
+            })
+                .then(function (res) { return res.json(); })
+                .then(function (result) {
+                    ocrLoading.classList.add('hidden');
+                    ocrBtn.disabled = false;
+                    if (!result.success) {
+                        alert(result.message || 'OCR 처리 실패');
+                        return;
+                    }
+                    const extracted = (result.data || '').trim();
+                    if (!extracted) return;
+                    textarea.value = textarea.value.trim()
+                        ? textarea.value.trim() + '\n' + extracted
+                        : extracted;
+                    updatePreview();
+                })
+                .catch(function () {
+                    ocrLoading.classList.add('hidden');
+                    ocrBtn.disabled = false;
+                    alert('OCR 처리 실패');
+                });
+        });
+    }
 
     // AI 태그 자동 추천
     const suggestBtn = document.getElementById('suggestTagsBtn');
