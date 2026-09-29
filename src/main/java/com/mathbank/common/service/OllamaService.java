@@ -79,6 +79,7 @@ public class OllamaService {
         requestBody.put("prompt", prompt);
         requestBody.put("stream", false);
         requestBody.put("format", "json");
+        requestBody.put("think", false);
         requestBody.put("options", Map.of("temperature", 0.2));
 
         try {
@@ -133,6 +134,7 @@ public class OllamaService {
         requestBody.put("model", model);
         requestBody.put("prompt", prompt);
         requestBody.put("stream", true);
+        requestBody.put("think", false);
 
         response.setContentType(MediaType.TEXT_EVENT_STREAM_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
