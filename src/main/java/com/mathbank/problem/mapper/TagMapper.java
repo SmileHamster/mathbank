@@ -9,4 +9,5 @@ import java.util.List;
 public interface TagMapper {
     List<Tag> findAll();
     List<Tag> findByType(String tagType);
+    Tag findById(Long id);
 }

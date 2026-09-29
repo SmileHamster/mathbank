@@ -16,4 +16,10 @@
         ORDER BY sort_order ASC
     </select>
 
+    <select id="findById" parameterType="Long" resultType="com.mathbank.problem.domain.Tag">
+        SELECT id, tag_type, tag_value, sort_order
+        FROM tag
+        WHERE id = #{id}
+    </select>
+
 </mapper>

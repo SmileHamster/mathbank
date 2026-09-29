@@ -198,6 +198,62 @@ public class OllamaService {
         }
     }
 
+    public Map<String, String> generateProblem(String grade, String unit, String difficulty, String type) {
+        String prompt = """
+                너는 수학 문제를 출제하는 전문가야.
+                아래 조건에 맞는 수학 문제를 1개 만들어줘.
+
+                [조건]
+                - 학년: %s
+                - 단원: %s
+                - 난이도: %s
+                - 유형: %s
+
+                아래 JSON 형식으로만 답해줘. 다른 말은 하지마.
+                {
+                  "title": "문제 제목 (한 줄 요약)",
+                  "content": "문제 본문 (수식은 $...$ 또는 $$...$$ 형식)",
+                  "answer": "정답",
+                  "explanation": "풀이 과정 (단계별로, 수식 포함)"
+                }
+
+                주의사항:
+                - 수식은 반드시 LaTeX 형식으로 작성 ($x^2 + 2x + 1 = 0$)
+                - 문제는 명확하고 풀이 가능해야 함
+                - %s 수준에 맞는 난이도로 출제
+                - 정답과 풀이가 수학적으로 정확해야 함
+                """.formatted(grade, unit, difficulty, type, grade);
+
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", model);
+        requestBody.put("prompt", prompt);
+        requestBody.put("stream", false);
+        requestBody.put("format", "json");
+        requestBody.put("think", false);
+
+        try {
+            String rawResponse = restClient.post()
+                    .uri("/api/generate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(String.class);
+
+            String responseText = objectMapper.readTree(rawResponse).path("response").asText();
+            JsonNode problemJson = objectMapper.readTree(responseText);
+
+            Map<String, String> result = new LinkedHashMap<>();
+            result.put("title", problemJson.path("title").asText(null));
+            result.put("content", problemJson.path("content").asText(null));
+            result.put("answer", problemJson.path("answer").asText(null));
+            result.put("explanation", problemJson.path("explanation").asText(null));
+            return result;
+        } catch (Exception e) {
+            log.warn("Ollama 문제 생성 실패: {}", e.getMessage());
+            return null;
+        }
+    }
+
     public String extractTextFromImage(MultipartFile imageFile) {
         String prompt = """
                 이 이미지에 있는 텍스트를 그대로 추출해줘.

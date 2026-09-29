@@ -1,8 +1,14 @@
 package com.mathbank.problem.service;
 
+import com.mathbank.auth.domain.Member;
+import com.mathbank.auth.mapper.MemberMapper;
 import com.mathbank.common.exception.ResourceNotFoundException;
+import com.mathbank.common.service.OllamaService;
 import com.mathbank.common.util.PageInfo;
 import com.mathbank.problem.domain.Problem;
+import com.mathbank.problem.domain.Tag;
+import com.mathbank.problem.dto.GenerateProblemDto;
+import com.mathbank.problem.dto.GeneratedProblemDto;
 import com.mathbank.problem.dto.ProblemDetailDto;
 import com.mathbank.problem.dto.ProblemFormDto;
 import com.mathbank.problem.dto.ProblemListDto;
@@ -26,6 +32,8 @@ public class ProblemService {
     private final ProblemMapper problemMapper;
     private final TagMapper tagMapper;
     private final ImageStorageService imageStorageService;
+    private final OllamaService ollamaService;
+    private final MemberMapper memberMapper;
 
     public Map<String, Object> getProblemList(ProblemSearchDto searchDto) {
         List<ProblemListDto> problems = problemMapper.search(searchDto);
@@ -112,5 +120,49 @@ public class ProblemService {
             imageStorageService.delete(problem.getImagePath());
         }
         problemMapper.deleteById(id);
+    }
+
+    public GeneratedProblemDto generateProblem(GenerateProblemDto dto) {
+        Tag gradeTag = tagMapper.findById(dto.getGradeTagId());
+        Tag unitTag = tagMapper.findById(dto.getUnitTagId());
+        Tag difficultyTag = tagMapper.findById(dto.getDifficultyTagId());
+        Tag typeTag = tagMapper.findById(dto.getTypeTagId());
+
+        Map<String, String> generated = ollamaService.generateProblem(
+                gradeTag.getTagValue(), unitTag.getTagValue(),
+                difficultyTag.getTagValue(), typeTag.getTagValue());
+        if (generated == null) {
+            throw new RuntimeException("문제 생성에 실패했습니다.");
+        }
+
+        GeneratedProblemDto result = new GeneratedProblemDto();
+        result.setTitle(generated.get("title"));
+        result.setContent(generated.get("content"));
+        result.setAnswer(generated.get("answer"));
+        result.setExplanation(generated.get("explanation"));
+        result.setGradeTagId(dto.getGradeTagId());
+        result.setUnitTagId(dto.getUnitTagId());
+        result.setDifficultyTagId(dto.getDifficultyTagId());
+        result.setTypeTagId(dto.getTypeTagId());
+        result.setGradeName(gradeTag.getTagValue());
+        result.setUnitName(unitTag.getTagValue());
+        result.setDifficultyName(difficultyTag.getTagValue());
+        result.setTypeName(typeTag.getTagValue());
+        return result;
+    }
+
+    @Transactional
+    public void saveGeneratedProblem(GeneratedProblemDto dto, String username) {
+        Member member = memberMapper.findByUsername(username);
+        Problem problem = Problem.builder()
+                .title(dto.getTitle())
+                .content(dto.getContent())
+                .answer(dto.getAnswer())
+                .explanation(dto.getExplanation())
+                .createdBy(member.getId())
+                .build();
+        problemMapper.insert(problem);
+        problemMapper.insertTags(problem.getId(), List.of(
+                dto.getGradeTagId(), dto.getUnitTagId(), dto.getDifficultyTagId(), dto.getTypeTagId()));
     }
 }

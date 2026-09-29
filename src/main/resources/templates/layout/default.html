@@ -24,6 +24,11 @@
            class="flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors">
             문제 관리
         </a>
+        <a th:href="@{/problem/generate}"
+           th:classappend="${requestUri.startsWith('/problem/generate')} ? 'bg-indigo-100 text-indigo-700' : 'text-gray-500 hover:bg-gray-100'"
+           class="flex items-center pl-8 pr-3 py-2 rounded-md text-sm font-medium transition-colors">
+            AI 문제 생성
+        </a>
         <a th:href="@{/examsheet/list}"
            th:classappend="${requestUri.startsWith('/examsheet')} ? 'bg-indigo-100 text-indigo-700' : 'text-gray-700 hover:bg-gray-100'"
            class="flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors">

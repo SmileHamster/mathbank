@@ -2,6 +2,8 @@ package com.mathbank.problem.controller;
 
 import com.mathbank.auth.mapper.MemberMapper;
 import com.mathbank.problem.domain.Tag;
+import com.mathbank.problem.dto.GenerateProblemDto;
+import com.mathbank.problem.dto.GeneratedProblemDto;
 import com.mathbank.problem.dto.ProblemDetailDto;
 import com.mathbank.problem.dto.ProblemFormDto;
 import com.mathbank.problem.dto.ProblemSearchDto;
@@ -66,6 +68,43 @@ public class ProblemController {
             model.addAttribute("tagError", e.getMessage());
             return "problem/form";
         }
+    }
+
+    @GetMapping("/generate")
+    public String generateForm(Model model) {
+        model.addAttribute("form", new GenerateProblemDto());
+        model.addAttribute("tagGroups", tagService.getTagsGroupedByType());
+        return "problem/generate";
+    }
+
+    @PostMapping("/generate")
+    public String generate(@Valid @ModelAttribute("form") GenerateProblemDto form,
+                           BindingResult bindingResult,
+                           Model model) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("tagGroups", tagService.getTagsGroupedByType());
+            return "problem/generate";
+        }
+        try {
+            GeneratedProblemDto generated = problemService.generateProblem(form);
+            model.addAttribute("generated", generated);
+            return "problem/generate-preview";
+        } catch (RuntimeException e) {
+            model.addAttribute("tagGroups", tagService.getTagsGroupedByType());
+            model.addAttribute("errorMessage", e.getMessage());
+            return "problem/generate";
+        }
+    }
+
+    @PostMapping("/generate/save")
+    public String saveGenerated(@Valid @ModelAttribute("generated") GeneratedProblemDto dto,
+                                 BindingResult bindingResult) {
+        if (bindingResult.hasErrors()) {
+            return "problem/generate-preview";
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        problemService.saveGeneratedProblem(dto, auth.getName());
+        return "redirect:/problem/list";
     }
 
     @GetMapping("/{id}")
