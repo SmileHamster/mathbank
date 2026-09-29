@@ -59,6 +59,20 @@
             </div>
         </div>
 
+        <!-- AI 질문 -->
+        <div th:attr="data-problem-id=${problem.id}" id="aiQaSection"
+             class="border-t border-gray-100 pt-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-3">💬 이 문제에 대해 질문하기</h2>
+            <textarea id="aiQuestionInput" rows="2" placeholder="예: 중근이 뭐야?"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400"></textarea>
+            <button type="button" id="aiAskBtn"
+                    class="mt-2 px-4 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700 transition-colors">
+                질문하기
+            </button>
+            <div id="aiAnswerBox"
+                 class="hidden mt-3 p-4 bg-indigo-50 border border-indigo-200 rounded-lg text-sm text-gray-800 leading-relaxed whitespace-pre-wrap"></div>
+        </div>
+
         <!-- 하단 버튼 -->
         <div class="flex items-center gap-3 pt-2 border-t border-gray-100">
             <a th:href="@{/problem/{id}/edit(id=${problem.id})}"
@@ -88,6 +102,58 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     setupToggle('toggleAnswer',      'answerDiv',      '정답 보기',  '정답 닫기');
     setupToggle('toggleExplanation', 'explanationDiv', '해설 보기',  '해설 닫기');
+
+    // AI 질문 답변 (SSE 스트리밍)
+    const askBtn = document.getElementById('aiAskBtn');
+    if (askBtn) {
+        const problemId = document.getElementById('aiQaSection').dataset.problemId;
+        const questionInput = document.getElementById('aiQuestionInput');
+        const answerBox = document.getElementById('aiAnswerBox');
+        let currentSource = null;
+
+        askBtn.addEventListener('click', function () {
+            const question = questionInput.value.trim();
+            if (!question) {
+                alert('질문을 입력해주세요.');
+                return;
+            }
+            if (currentSource) {
+                currentSource.close();
+            }
+
+            answerBox.classList.remove('hidden');
+            answerBox.textContent = '';
+            askBtn.disabled = true;
+
+            const url = '/llm/ask/' + problemId + '?question=' + encodeURIComponent(question);
+            currentSource = new EventSource(url);
+
+            currentSource.onmessage = function (event) {
+                if (event.data === '[DONE]') {
+                    currentSource.close();
+                    askBtn.disabled = false;
+                    if (typeof renderMathInElement !== 'undefined') {
+                        renderMathInElement(answerBox, {
+                            delimiters: [
+                                {left: "$$", right: "$$", display: true},
+                                {left: "$",  right: "$",  display: false},
+                                {left: "\\[", right: "\\]", display: true},
+                                {left: "\\(", right: "\\)", display: false}
+                            ],
+                            throwOnError: false
+                        });
+                    }
+                    return;
+                }
+                answerBox.textContent += event.data;
+            };
+
+            currentSource.onerror = function () {
+                currentSource.close();
+                askBtn.disabled = false;
+            };
+        });
+    }
 });
 </script>
 </div>

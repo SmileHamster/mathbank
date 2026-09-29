@@ -23,7 +23,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable());
 
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/login", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/auth/login", "/css/**", "/js/**", "/images/**", "/llm/**").permitAll()
                 .anyRequest().authenticated()
         );
 

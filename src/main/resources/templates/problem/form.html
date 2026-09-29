@@ -50,6 +50,14 @@
                     <div id="contentPreview"
                          class="min-h-12 p-3 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-700 whitespace-pre-wrap"></div>
                 </div>
+                <div class="mt-3 flex items-center gap-3">
+                    <button type="button" id="suggestTagsBtn"
+                            class="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-xs font-medium rounded border border-indigo-200 hover:bg-indigo-100 transition-colors">
+                        🤖 태그 자동 추천 (AI)
+                    </button>
+                    <span id="suggestLoading" class="hidden text-xs text-gray-400">AI가 태그를 분석 중입니다...</span>
+                    <span id="suggestDone" class="hidden text-xs text-green-600">AI 추천 완료</span>
+                </div>
             </div>
 
             <!-- 그림/도형 이미지 -->
@@ -181,6 +189,69 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    // AI 태그 자동 추천
+    const suggestBtn = document.getElementById('suggestTagsBtn');
+    if (suggestBtn) {
+        const loading = document.getElementById('suggestLoading');
+        const done = document.getElementById('suggestDone');
+
+        suggestBtn.addEventListener('click', function () {
+            const content = textarea.value.trim();
+            if (!content) {
+                alert('문제 내용을 먼저 입력해주세요.');
+                return;
+            }
+
+            suggestBtn.disabled = true;
+            done.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            fetch('/llm/suggest-tags', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({content: content})
+            })
+                .then(function (res) { return res.json(); })
+                .then(function (result) {
+                    loading.classList.add('hidden');
+                    suggestBtn.disabled = false;
+                    if (!result.success) {
+                        alert(result.message || 'AI 서비스 연결 실패');
+                        return;
+                    }
+                    applySuggestedTags(result.data);
+                    done.classList.remove('hidden');
+                    setTimeout(function () { done.classList.add('hidden'); }, 3000);
+                })
+                .catch(function () {
+                    loading.classList.add('hidden');
+                    suggestBtn.disabled = false;
+                    alert('AI 서비스 연결 실패');
+                });
+        });
+    }
+
+    function applySuggestedTags(tags) {
+        if (!tags) return;
+        const axisMap = {
+            grade: 'GRADE',
+            semester: 'SEMESTER',
+            unit: 'UNIT',
+            type: 'TYPE',
+            difficulty: 'DIFFICULTY'
+        };
+        Object.keys(axisMap).forEach(function (key) {
+            const value = tags[key];
+            if (!value) return;
+            const tagType = axisMap[key];
+            const groupCheckboxes = document.querySelectorAll('input[data-tag-type="' + tagType + '"]');
+            groupCheckboxes.forEach(function (cb) {
+                const label = cb.closest('label').querySelector('span').textContent.trim();
+                cb.checked = (label === value.trim());
+            });
+        });
+    }
 });
 </script>
 </div>
