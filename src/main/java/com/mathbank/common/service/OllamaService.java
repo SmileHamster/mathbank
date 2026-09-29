@@ -33,8 +33,33 @@ public class OllamaService {
 
     public Map<String, String> suggestTags(String problemContent) {
         String prompt = """
-                너는 수학 문제를 분류하는 전문가야.
+                너는 한국 중·고등학교 수학 교육과정을 잘 아는 분류 전문가야.
                 아래 수학 문제를 분석해서 태그를 추천해줘.
+
+                학년 판단 시 아래 단원별 기준을 참고해:
+                - 정수와 유리수, 문자와 식 기초: 중1
+                - 일차함수, 연립방정식: 중2
+                - 이차방정식, 이차함수 기초, 인수분해: 중3
+                - 이차함수 심화, 다항식, 경우의 수: 고1
+                - 수열, 함수의 극한 등 심화 개념: 고2~고3
+                문제에 등장하는 개념 중 가장 난이도가 높은 것을 기준으로 학년을 판단해.
+
+                단원(unit) 판단 기준:
+                - 수와 연산: 정수, 유리수, 소인수분해, 제곱근 등 수 체계
+                - 문자와 식: 다항식, 방정식(일차/이차), 부등식, 인수분해
+                - 함수: 일차함수, 이차함수 등 함수의 그래프와 성질
+                - 기하: 도형의 성질, 합동, 닮음, 삼각비, 원
+                - 확률과 통계: 경우의 수, 확률, 대푯값, 산포도
+
+                예시1)
+                문제: "다음 중 소수를 모두 고르시오. 2, 4, 7, 9, 11"
+                답: {"grade": "중1", "semester": "1학기", "unit": "수와 연산", "type": "개념확인", "difficulty": "하"}
+
+                예시2)
+                문제: "이차방정식 x^2-5x+6=0의 두 근을 구하시오."
+                답: {"grade": "중3", "semester": "1학기", "unit": "문자와 식", "type": "계산", "difficulty": "중"}
+
+                이제 아래 문제를 같은 방식으로 분류해줘.
 
                 [문제 내용]
                 %s
@@ -54,6 +79,7 @@ public class OllamaService {
         requestBody.put("prompt", prompt);
         requestBody.put("stream", false);
         requestBody.put("format", "json");
+        requestBody.put("options", Map.of("temperature", 0.2));
 
         try {
             String rawResponse = restClient.post()
