@@ -171,6 +171,15 @@ CI 배포용 SSH 키를 별도로 하나 더 만들어서 (접속 키와 별개�
 
 ---
 
+## AI 기능은 이 배포 대상이 아님
+
+태그 자동 추천 · 챗봇 · OCR · 문제 자동 생성은 로컬 PC의 Ollama(`localhost:11434`)를 호출한다.
+`e2-micro`는 RAM 958MB라 로컬 LLM을 올릴 수 없고, 그럴 계획도 없다 — `ollama.base-url`은 환경변수(`OLLAMA_URL`)로 주입하게 되어 있지만
+배포 서버에는 설정하지 않았으므로, 배포된 사이트에서 AI 버튼을 누르면 항상 "연결 실패" 메시지가 뜬다(정상 동작).
+AI 기능은 로컬에서 `./mvnw spring-boot:run` + 로컬 Ollama 실행 상태로만 확인 가능하다.
+
+---
+
 ## 트러블슈팅
 
 - **SSH 키 등록했는데 `Permission denied (publickey)`**: 위 2번의 OS Login / minimal 이미지 문제 참고. `ssh -vvv`로 붙여보면 서버가 키를 아예 모르는 건지(즉시 거절) 다른 문제인지 구분 가능.
