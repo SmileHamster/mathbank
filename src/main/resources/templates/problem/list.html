@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/default}">
 <head>
     <title>문제 목록</title>
@@ -10,7 +11,7 @@
 
     <div class="flex items-center justify-between mb-4">
         <h1 class="text-xl font-bold text-gray-800">문제 목록</h1>
-        <a th:href="@{/problem/new}"
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/problem/new}"
            class="px-4 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700 transition-colors">
             새 문제 등록
         </a>
@@ -112,9 +113,9 @@
                         <div class="flex items-center justify-center gap-1.5">
                             <a th:href="@{/problem/{id}(id=${problem.id})}"
                                class="text-xs px-2 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50">상세</a>
-                            <a th:href="@{/problem/{id}/edit(id=${problem.id})}"
+                            <a sec:authorize="hasRole('ADMIN')" th:href="@{/problem/{id}/edit(id=${problem.id})}"
                                class="text-xs px-2 py-1 rounded border border-indigo-300 text-indigo-600 hover:bg-indigo-50">수정</a>
-                            <form th:action="@{/problem/{id}/delete(id=${problem.id})}" method="post" class="inline">
+                            <form sec:authorize="hasRole('ADMIN')" th:action="@{/problem/{id}/delete(id=${problem.id})}" method="post" class="inline">
                                 <button type="submit"
                                         onclick="return confirm('이 문제를 삭제하시겠습니까?')"
                                         class="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50">삭제</button>

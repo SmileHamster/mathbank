@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/default}">
 <head>
     <title>시험지 상세</title>
@@ -32,7 +33,7 @@
                class="px-3 py-2 text-sm border border-gray-300 rounded text-gray-600 hover:bg-gray-50">
                 ← 목록
             </a>
-            <form th:action="@{/examsheet/{id}/delete(id=${examSheet.id})}" method="post" class="inline">
+            <form sec:authorize="hasRole('ADMIN')" th:action="@{/examsheet/{id}/delete(id=${examSheet.id})}" method="post" class="inline">
                 <button type="submit"
                         onclick="return confirm('이 시험지를 삭제하시겠습니까?')"
                         class="px-3 py-2 text-sm border border-red-300 rounded text-red-600 hover:bg-red-50">

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/default}">
 <head>
     <title th:text="${student.name} + ' - 학생 상세'">학생 상세</title>
@@ -17,11 +18,11 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
-            <a th:href="@{/attempt/students/{id}/record(id=${student.id})}"
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/attempt/students/{id}/record(id=${student.id})}"
                class="px-4 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700 transition-colors">
                 응시 기록 입력
             </a>
-            <a th:href="@{/attempt/students/{id}/edit(id=${student.id})}"
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/attempt/students/{id}/edit(id=${student.id})}"
                class="px-4 py-2 bg-white text-sm rounded border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors">
                 수정
             </a>
@@ -51,7 +52,7 @@
                     <td class="px-4 py-3 text-gray-500"
                         th:text="${#temporals.format(s.submittedAt, 'yyyy-MM-dd')}"></td>
                     <td class="px-4 py-3 text-center">
-                        <a th:href="@{/attempt/students/{id}/record/{esId}(id=${student.id},esId=${s.examSheetId})}"
+                        <a sec:authorize="hasRole('ADMIN')" th:href="@{/attempt/students/{id}/record/{esId}(id=${student.id},esId=${s.examSheetId})}"
                            class="text-xs px-2 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50">
                             수정
                         </a>
