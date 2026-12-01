@@ -27,6 +27,15 @@
 | ![시험지 생성](docs/screenshots/05-examsheet-generate.jpg) 시험지 자동 생성 — 조건·난이도 분포 입력 | ![시험지 상세](docs/screenshots/06-examsheet-detail.jpg) 시험지 상세 — PDF 출력 |
 | ![학생 통계](docs/screenshots/07-student-stats.jpg) 학생 성적 통계 — Chart.js | |
 
+**AI 기능 (로컬 실행 화면)**
+
+| | |
+|---|---|
+| ![AI OCR](docs/screenshots/08-ai-ocr.jpg) 이미지 OCR — 직접 만든 문제 이미지에서 한글과 수식 추출 | ![AI 태그 추천](docs/screenshots/09-ai-tags.jpg) 태그 자동 추천 — 추출한 문제의 학년·단원 등을 선택 |
+| ![AI 챗봇](docs/screenshots/10-ai-chat.jpg) AI 챗봇 — 문제에 대한 질문에 답변 | ![AI 문제 생성](docs/screenshots/11-ai-generate.jpg) AI 문제 생성 — 검토 후 저장하는 미리보기 화면 |
+
+> AI 결과는 실행할 때마다 달라지며, 학년에 맞지 않거나 정답이 틀릴 수 있습니다. 문제 생성 화면은 여러 결과 중 학년과 정답이 맞는 것을 고른 예시입니다.
+
 ---
 
 ## 주요 기능
@@ -174,6 +183,8 @@ URL 권한 규칙을 검증하는 테스트 33개를 작성했습니다. 체험�
 
 전체 테스트(`./mvnw test`)에는 애플리케이션 실행 테스트가 포함되어 로컬 MariaDB가 필요합니다.
 
+**CI**: `main`에 push하거나 PR을 만들면 GitHub Actions([ci.yml](.github/workflows/ci.yml))가 빌드와 전체 테스트를 실행합니다. 실행할 때마다 빈 MariaDB 컨테이너에 테이블을 만들어 사용하며, 운영 서버에는 접속하지 않습니다.
+
 ---
 
 ## 배포
@@ -188,7 +199,7 @@ flowchart LR
 - **수동 실행**: 처음에는 `main`에 push하면 자동으로 배포되게 했습니다. 로컬 전용 AI 기능을 개발하면서 코드 push와 서버 배포를 분리하려고, 원할 때 직접 실행하는 방식(`workflow_dispatch`)으로 바꿨습니다.
 - **접속 정보 관리**: 서버 주소, 계정, SSH 키는 코드에 적지 않고 GitHub Secrets에 저장합니다.
 - **jar 교체**: 새 jar를 다른 이름(`app.jar.new`)으로 먼저 전송하고, 전송이 끝난 뒤에 기존 파일과 교체합니다. 전송에 실패해도 기존 jar는 그대로 남습니다.
-- **현재 한계**: 배포 워크플로는 빌드할 때 테스트를 실행하지 않고(`-DskipTests`), 재시작 후에는 서비스가 실행 중인지만 확인합니다. 테스트 자동 실행과 HTTP 응답 확인은 아직 적용하지 않았습니다.
+- **현재 한계**: CI와 배포는 별도 워크플로라서 CI가 실패해도 배포가 자동으로 막히지 않습니다. 배포할 때는 테스트를 건너뛰고(`-DskipTests`), 재시작 후 서비스가 실행 중인지만 확인하며 HTTP 응답은 확인하지 않습니다.
 
 서버 구성과 설정 방법은 [DEPLOY.md](DEPLOY.md)에 정리했습니다.
 
