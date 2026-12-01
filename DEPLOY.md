@@ -122,7 +122,12 @@ DB_URL=jdbc:mariadb://localhost:3306/mathbank?useUnicode=true&characterEncoding=
 DB_USERNAME=mathbank
 DB_PASSWORD=<위에서 만든 비밀번호>
 ADMIN_INIT_PASSWORD=<앱 최초 관리자 비밀번호>
+DEMO_INIT_PASSWORD=<체험용 demo 계정의 최초 비밀번호>
 ```
+
+`DEMO_INIT_PASSWORD`를 설정하면 앱이 시작될 때 체험용 `demo` 계정(`STUDENT`)을 만든다. 값이 없으면 만들지 않는다.
+두 초기 비밀번호는 해당 계정이 없을 때만 쓰이므로, 계정이 생긴 뒤에는 값을 바꿔도 기존 비밀번호가 바뀌지 않는다.
+`demo`는 조회, 시험지 생성, PDF 다운로드만 할 수 있다. 학생 정보도 조회할 수 있으므로 실제 학생 정보를 등록하지 않는다.
 
 `deploy/mathbank.service`를 `/etc/systemd/system/`에 설치 (`User=mathbank-admin`로 되어 있음 — 다른 계정명을 쓴다면 수정):
 
@@ -176,7 +181,7 @@ CI 배포용 SSH 키를 별도로 하나 더 만들어서 (접속 키와 별개�
 
 태그 자동 추천 · 챗봇 · OCR · 문제 자동 생성은 로컬 PC의 Ollama(`localhost:11434`)를 호출한다.
 `e2-micro`는 RAM 958MB라 로컬 LLM을 올릴 수 없고, 그럴 계획도 없다.
-AI 기능이 포함된 버전을 배포하면 화면에 버튼은 보이지만, 서버에 Ollama가 없어 실행하면 실패 메시지가 뜬다.
+AI 기능이 포함된 버전을 배포하면 `admin`에게는 AI 메뉴와 버튼이 보이지만, 서버에 Ollama가 없어 실행하면 실패한다. `demo` 계정에는 보이지 않고 서버에서도 접근을 막는다.
 AI 기능은 로컬에서 `./mvnw spring-boot:run` + 로컬 Ollama 실행 상태로만 확인 가능하다.
 
 ---
