@@ -167,7 +167,8 @@ CI 배포용 SSH 키를 별도로 하나 더 만들어서 (접속 키와 별개�
 | `EC2_USER` | `mathbank-admin` |
 | `EC2_SSH_KEY` | CI용 키의 개인키 전체 |
 
-이후 `main` push마다 `.github/workflows/deploy.yml`이 Maven 빌드 → scp → `systemctl restart mathbank`를 자동 수행한다.
+이후 배포는 GitHub 저장소의 **Actions → Deploy to EC2 → Run workflow**에서 수동으로 실행한다. `.github/workflows/deploy.yml`이 Maven 빌드 → scp → `systemctl restart mathbank`를 수행한다.
+`main`에 push해도 자동으로 배포되지 않는다. `main`으로 실행하면 AI 기능이 포함된 버전이 배포되므로 아래 내용을 먼저 확인한다.
 
 ---
 

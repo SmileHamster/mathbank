@@ -2,7 +2,7 @@
 
 학년·단원·유형·난이도 6축 태그로 문제를 분류하고, 조건만 입력하면 시험지를 자동 생성해 PDF로 출력하는 시스템입니다.
 
-**🔗 배포 링크: http://34.53.95.30**  (테스트 계정: `admin` / 문의 시 제공)
+**🔗 배포 링크: http://136.109.229.224**  (테스트 계정: `admin` / 문의 시 제공)
 
 > ⚠️ AI 기능(태그 추천·챗봇·OCR·문제 생성)은 로컬 Ollama(GPU)가 필요해 배포 서버(GCP e2-micro, 958MB RAM)에서는 동작하지 않습니다. 로컬 실행 시에만 확인 가능합니다.
 
@@ -165,7 +165,7 @@ mysql -u root -p mathbank < src/main/resources/sql/sample_중2_100_problems.sql
 
 ## 배포
 
-Google Cloud Compute Engine Always Free VM(`e2-micro`) 한 대에 애플리케이션과 MariaDB를 함께 운영합니다. `main` 브랜치에 push하면 GitHub Actions가 Maven 빌드 → VM으로 jar 전송 → systemd 서비스 재시작까지 자동으로 처리합니다. 인프라 구성과 트러블슈팅 과정은 [DEPLOY.md](DEPLOY.md)에 정리했습니다.
+Google Cloud Compute Engine Always Free VM(`e2-micro`) 한 대에 애플리케이션과 MariaDB를 함께 운영합니다. GitHub Actions 워크플로를 수동으로 실행하면 Maven 빌드 → VM으로 jar 전송 → systemd 서비스 재시작까지 처리합니다. 로컬 전용 AI 기능이 의도치 않게 배포되지 않도록 push 자동 배포는 꺼 두었습니다. 인프라 구성과 트러블슈팅 과정은 [DEPLOY.md](DEPLOY.md)에 정리했습니다.
 
 > 처음엔 AWS EC2 + RDS로 배포했습니다. AWS 프리티어는 12개월 한정이라, 장기간 켜둘 포트폴리오 프로젝트에는 영구 무료인 GCP Always Free가 더 맞다고 판단해 옮겼습니다 (RDS 대신 같은 VM에 MariaDB를 직접 설치).
 
