@@ -42,7 +42,7 @@
   - 문제 상세 화면에서 AI 챗봇에게 질문하면 SSE로 실시간 스트리밍 답변
   - 교재 사진을 올리면 이미지 속 한글 텍스트 + 수식을 OCR로 추출해 LaTeX로 변환(Qwen2.5-VL)
   - 학년/단원/난이도/유형 조건만 입력하면 AI가 문제 초안을 생성 — 미리보기에서 사람이 검토·승인해야 저장됨
-- **AWS 배포 + CI/CD**: EC2 + RDS, GitHub Actions로 push 시 자동 빌드·배포
+- **GCP 배포**: Compute Engine VM 한 대에 앱과 MariaDB 운영, GitHub Actions로 빌드·배포 (AWS EC2 + RDS에서 이전)
 
 ---
 
@@ -51,13 +51,13 @@
 | 영역 | 기술 |
 |---|---|
 | Backend | Java 17, Spring Boot 4.x, MyBatis, Spring Security |
-| DB | MariaDB (로컬), AWS RDS for MariaDB (운영) |
+| DB | MariaDB (운영은 GCP VM에 직접 설치) |
 | Frontend | Thymeleaf + Tailwind CSS |
 | 수식 렌더링 | KaTeX |
 | PDF 출력 | OpenPDF + 한글 폰트(나눔고딕) 임베딩 |
 | 차트 | Chart.js |
 | AI | Ollama(로컬) — 텍스트: qwen3:8b, 비전(OCR): qwen2.5vl:7b |
-| 인프라 | AWS EC2 (Amazon Linux 2023) + RDS, GitHub Actions |
+| 인프라 | GCP Compute Engine (e2-micro, Ubuntu 22.04), systemd, GitHub Actions |
 
 **패키지 구조** — 모놀리식으로 구현하되, 도메인 경계는 패키지 수준으로 미리 분리 (추후 MSA 전환 대비)
 
@@ -189,11 +189,11 @@ Google Cloud Compute Engine Always Free VM(`e2-micro`) 한 대에 애플리케�
 | 태그 6축 설계 | 수학교육과정 분류 체계를 직접 인용, 현장 강사 경험 기반 |
 | 모놀리식 선택 | 완성 우선, 도메인 경계는 패키지 수준으로 미리 분리 |
 | PDF 수식 렌더링 — 텍스트 치환 선택 | KaTeX는 JS 라이브러리라 JVM에서 직접 실행 불가(브라우저-서버 런타임 경계). `latexToText()` 정규식으로 LaTeX → 유니코드 기호 변환. 대안인 headless Chrome 렌더링은 구현 비용 대비 범위 초과로 판단 |
-| 문제 이미지 — 로컬 디스크 저장 | 도형·그래프 등 LaTeX로 표현하기 힘든 그림은 파일 업로드로 첨부. S3 대신 EC2 로컬 디스크(EBS라 재부팅에도 보존)로 단순화 |
+| 문제 이미지 — 로컬 디스크 저장 | 도형·그래프 등 LaTeX로 표현하기 힘든 그림은 파일 업로드로 첨부. 별도 오브젝트 스토리지 대신 VM 로컬 디스크(영구 디스크라 재부팅에도 보존)로 단순화 |
 | 페이지 번호 N/M — 2-pass 방식 | `PdfPageEventHelper.onEndPage()`에서 현재 페이지 기록 + `PdfTemplate` 플레이스홀더 삽입, `onCloseDocument()`에서 전체 페이지 수를 역으로 채움. 순방향 출력만으로는 총 페이지를 미리 알 수 없어 2-pass가 필수 |
 | 배포 시 80포트 — iptables 리다이렉트 | `setcap`은 JVM의 라이브러리 탐색을 깨뜨려서(위 "배포에서 겪은 문제" 참고) 대신 커널 레벨 NAT 리다이렉트 사용 |
-| 로컬 Ollama 선택 | 외부 API 비용 없이 자유롭게 실험 가능, 학생 데이터가 외부로 전송되지 않음. 대신 배포 서버(e2-micro)에서는 못 돌리므로 로컬 전용 기능으로 한정 |
-| qwen3:8b + `think` 비활성화 | qwen3는 thinking(추론) 기능이 있어 켜두면 답변 전 내부 추론 생성으로 15초 이상 지연됨. GPU(8GB VRAM)에서 `think:false`로 끄면 llama3.1과 속도가 동급이면서 답변 품질은 유지됨 |
+| 로컬 Ollama 선택 | 외부 API 비용 없이 프롬프트와 모델을 바꿔가며 실험 가능. 대신 배포 서버(e2-micro)에서는 못 돌리므로 로컬 전용 기능으로 한정 |
+| qwen3:8b + `think` 비활성화 | qwen3는 답변 전에 내부 추론(thinking)을 먼저 생성해 첫 글자가 늦게 나옴. 챗봇 응답성을 위해 비활성화. 같은 질문을 1회씩 실행했을 때 전체 응답 시간은 약 15초 → 약 4초(RTX 3050 8GB, 참고용 수치이며 답변 품질은 별도로 비교하지 않음) |
 | AI 생성 결과 — 미리보기 승인 필수 | 8B급 모델은 다단계 대수 계산에서 스스로 구한 값을 근거 없이 다른 값으로 바꿔치기하는 등 오답을 낼 수 있음을 실측으로 확인. 자동 저장 대신 사람이 정답·수식을 검토 후 승인해야 저장되도록 설계 |
 
 > 4주 단위 개발 계획, Week별 상세 작업 목록은 [PLANNING.md](PLANNING.md)에서 확인할 수 있습니다.
