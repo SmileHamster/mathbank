@@ -1,0 +1,57 @@
+name: CI
+
+# main에 push하거나 PR을 만들면 빌드와 테스트만 실행한다. (배포는 deploy.yml에서 수동 실행)
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# 저장소 코드를 읽는 권한만 부여
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    # 테스트용 임시 DB. 작업이 끝나면 사라지며 운영 DB와는 관계없다.
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_DATABASE: mathbank
+          MARIADB_ROOT_PASSWORD: ci-test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    # application.yml의 로컬 DB 설정 대신 위의 임시 DB를 사용
+    env:
+      SPRING_DATASOURCE_URL: jdbc:mariadb://localhost:3306/mathbank?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ci-test-only
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Create tables
+        run: |
+          docker exec -i ${{ job.services.mariadb.id }} \
+            mariadb --default-character-set=utf8mb4 -uroot -pci-test-only mathbank \
+            < src/main/resources/sql/schema.sql
+
+      - name: Build and test
+        run: ./mvnw -B clean verify
